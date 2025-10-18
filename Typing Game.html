@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TypeRush - Typing Speed Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(180deg, #0e0e0e 0%, #222 100%);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 750px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      color: #00c4ff;
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+    }
+
+    #quote {
+      background: #181818;
+      padding: 18px;
+      border-radius: 10px;
+      font-size: 18px;
+      text-align: left;
+      line-height: 1.5;
+      min-height: 90px;
+    }
+
+    #quote span.correct {
+      color: #00ff7f;
+    }
+
+    #quote span.incorrect {
+      color: #ff4c4c;
+      text-decoration: underline;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      font-size: 17px;
+      border-radius: 8px;
+      border: none;
+      padding: 12px;
+      resize: none;
+      outline: none;
+      margin-top: 15px;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 15px;
+      font-size: 18px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 30px;
+      background: #00c4ff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #008ac9;
+    }
+
+    /* Race Track */
+    .race-track {
+      position: relative;
+      margin-top: 35px;
+      height: 130px;
+      background: repeating-linear-gradient(
+        90deg,
+        #333,
+        #333 40px,
+        #444 40px,
+        #444 80px
+      );
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #00c4ff;
+    }
+
+    .car {
+      position: absolute;
+      bottom: 20px;
+      left: 0;
+      transition: left 0.1s ease-out;
+      width: 90px;
+      height: 60px;
+    }
+
+    .car img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .finish-line {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 12px;
+      height: 100%;
+      background: repeating-linear-gradient(
+        45deg,
+        white 0px,
+        white 10px,
+        black 10px,
+        black 20px
+      );
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏁 TypeRush - Typing Speed Race</h1>
+    <p id="quote">Click "Start Race" to begin!</p>
+
+    <textarea id="input" placeholder="Start typing here..." disabled></textarea>
+
+    <div class="stats">
+      <p>⏳ Time: <span id="time">60</span>s</p>
+      <p>⚡ WPM: <span id="wpm">0</span></p>
+      <p>🎯 Accuracy: <span id="accuracy">100%</span></p>
+    </div>
+
+    <button id="start-btn">Start Race</button>
+
+    <div class="race-track">
+      <div class="car" id="car">
+        <!-- ✅ This car image link always works -->
+        <img src="https://cdn-icons-png.flaticon.com/512/743/743007.png" alt="car">
+      </div>
+      <div class="finish-line"></div>
+    </div>
+  </div>
+
+  <script>
+    const quotes = [
+      "The quick brown fox jumps over the lazy dog.",
+      "JavaScript brings websites to life with interactivity and motion.",
+      "Typing fast is not about speed, it's about rhythm and accuracy.",
+      "Racing against time improves your focus and determination.",
+      "Code is like humor, when you have to explain it, it’s not that good.",
+      "Every keystroke brings you closer to mastery.",
+      "Typing games make you a better coder and thinker.",
+      "Consistency beats talent when talent doesn’t practice.",
+      "Fast fingers, sharp mind — that’s the coder’s way.",
+      "When your code runs perfectly on the first try, celebrate!",
+      "Practice typing daily and feel your confidence grow.",
+      "Programming teaches you patience and precision.",
+      "Racing on keys feels like flying through thoughts.",
+      "Speed without accuracy is like driving without control.",
+      "Small steps each day build your big success story.",
+      "Mastering the keyboard is mastering your creative flow.",
+      "Type swiftly, think clearly, and code confidently.",
+      "A great coder types not just fast, but smart.",
+      "Keep your eyes on the road, and fingers on the keys.",
+      "Every word typed right moves you closer to the finish line!"
+    ];
+
+    let quote = "";
+    let time = 60;
+    let timer;
+    let correctChars = 0;
+    let totalTyped = 0;
+
+    const quoteDisplay = document.getElementById("quote");
+    const input = document.getElementById("input");
+    const timeDisplay = document.getElementById("time");
+    const wpmDisplay = document.getElementById("wpm");
+    const accuracyDisplay = document.getElementById("accuracy");
+    const startBtn = document.getElementById("start-btn");
+    const car = document.getElementById("car");
+
+    startBtn.addEventListener("click", startGame);
+
+    function startGame() {
+      quote = quotes[Math.floor(Math.random() * quotes.length)];
+      displayQuote(quote);
+      input.value = "";
+      input.disabled = false;
+      input.focus();
+
+      time = 60;
+      correctChars = 0;
+      totalTyped = 0;
+      timeDisplay.textContent = time;
+      wpmDisplay.textContent = 0;
+      accuracyDisplay.textContent = "100%";
+      car.style.left = "0px";
+
+      clearInterval(timer);
+      timer = setInterval(updateTimer, 1000);
+
+      input.addEventListener("input", checkTyping);
+    }
+
+    function displayQuote(text) {
+      quoteDisplay.innerHTML = "";
+      text.split("").forEach(char => {
+        const span = document.createElement("span");
+        span.textContent = char;
+        quoteDisplay.appendChild(span);
+      });
+    }
+
+    function checkTyping() {
+      const typed = input.value.split("");
+      const spans = quoteDisplay.querySelectorAll("span");
+      totalTyped++;
+
+      let correctCount = 0;
+      spans.forEach((charSpan, index) => {
+        const typedChar = typed[index];
+        if (typedChar == null) {
+          charSpan.classList.remove("correct", "incorrect");
+        } else if (typedChar === charSpan.textContent) {
+          charSpan.classList.add("correct");
+          charSpan.classList.remove("incorrect");
+          correctCount++;
+        } else {
+          charSpan.classList.add("incorrect");
+          charSpan.classList.remove("correct");
+        }
+      });
+
+      correctChars = correctCount;
+      updateStats();
+      moveCar();
+    }
+
+    function updateStats() {
+      const accuracy = (correctChars / totalTyped) * 100 || 0;
+      accuracyDisplay.textContent = accuracy.toFixed(0) + "%";
+
+      const elapsed = 60 - time;
+      const wordsTyped = input.value.trim().split(/\s+/).length;
+      const wpm = elapsed > 0 ? Math.round((wordsTyped / elapsed) * 60) : 0;
+      wpmDisplay.textContent = wpm;
+    }
+
+    function updateTimer() {
+      if (time > 0) {
+        time--;
+        timeDisplay.textContent = time;
+      } else {
+        clearInterval(timer);
+        input.disabled = true;
+        quoteDisplay.innerHTML = "🏁 Race finished! Great job!";
+      }
+    }
+
+    function moveCar() {
+      const totalLength = quote.length;
+      const progress = (correctChars / totalLength) * 100;
+      const maxTrackWidth = 650; // movement range
+      const newLeft = (progress / 100) * maxTrackWidth;
+      car.style.left = newLeft + "px";
+    }
+  </script>
+</body>
+</html>
+
+
